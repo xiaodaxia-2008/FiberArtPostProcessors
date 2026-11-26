@@ -1,0 +1,15 @@
+{
+  "id": "kuka-krl",
+  "name": "KukaKRL",
+  "description": {
+    "zh": "通用 KUKA KRL 机器人程序，输出 .src。",
+    "en": "General KUKA KRL robot program (.src)."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.25.2",
+    "max_exclusive": "0.25.3"
+  },
+  "file": "KukaKRL.jinja",
+  "sha256": "1f7e5fc178f232c9166c45e80529490a2e510419fbe633e337909ed600feef2b"
+}

@@ -1,0 +1,117 @@
+{# KUKA KRL post processor for the XR cell. #}
+{% do config.update({"file_suffix": ".src"}) %}
+{% do config.update({"PostProcess_KRLMaxLinesPerFile": 5000}) %}
+{% do config.update({"PostProcess_StripLineLeadingSpace": false}) %}
+
+&ACCESS RVP
+&REL 1
+&PARAM TEMPLATE = C:\KRC\Roboter\Template\vorgabe
+&PARAM EDITMASK = *
+DEF {{ name }}()
+   DECL INT LASER_ON
+   DECL INT LASER_OFF
+   DECL INT FEED_TOW
+
+   LASER_ON=0
+   LASER_OFF=1
+   FEED_TOW=2
+
+   ;Generated with FiberArt {{ version }} at {{ now }}
+{% if traj_info %}
+   ;{{ "\n   ;".join(traj_info.splitlines()) }}
+{% endif %}
+   ;FOLD INI;%{PE}
+      ;FOLD BASISTECH INI
+         GLOBAL INTERRUPT DECL 3 WHEN $STOPMESS==TRUE DO IR_STOPM()
+         INTERRUPT ON 3
+         BAS(#INITMOV,0)
+      ;ENDFOLD (BASISTECH INI)
+      ;FOLD USER INI
+      ;ENDFOLD (USER INI)
+   ;ENDFOLD (INI)
+
+   BAS(#TOOL, 1)
+   ;BAS(#BASE,1)
+   ;BAS(#EX_BASE,1)
+   $BASE=EK (MACHINE_DEF[2]. ROOT, MACHINE_DEF[2]. MECH_TYPE, BASE_DATA[1])
+   $ACT_BASE=1
+
+   $APO.CDIS = 5 ; [mm]
+   $APO.CORI = 5 ; [deg]
+   $ACC.CP=1 ; [m/s^2]
+   $VEL.ORI1=200 ; [deg/s]
+   $VEL.ORI2=200 ; [deg/s]
+   $ACC.ORI1=200 ; [deg/s^2]
+   $ACC.ORI2=200 ; [deg/s^2]
+   $APO.CDIS=2.0 ; [mm]
+   $APO.CPTP=3 ; [%]
+   $APO.CVEL=100 ; [%]
+
+   {% set layup_speed = waypoints[0].registers.ply_params.post_processing.layup_speed %}
+
+   BAS(#VEL_CP, {{ layup_speed|default(0.1) }}) ; [m/s]
+   BAS(#VEL_PTP,50.0) ; [%]
+
+   $OUT[17]=FALSE
+   $OUT[18]=FALSE
+   $OUT[19]=FALSE
+   $OUT[20]=FALSE
+   $OUT[21]=FALSE
+   $OUT[22]=FALSE
+
+   PTP $POS_ACT
+
+{% for p in waypoints %}
+{% set label = p.registers.label|default("") %}
+
+{% if p.motion_type == "MoveJ" %}
+   PTP {{ p|waypoint_to_kuka_e6pos_str("E") }} ; {{ label }}
+{% else %}
+   LIN {{ p|waypoint_to_kuka_e6pos_str("E") }} C_VEL; {{ label }}
+{% endif %}
+
+{% if label == "ApproachPoint" %}
+   Gripper(FEED_TOW)
+{% elif label == "CutPoint" %}
+   TRIGGER WHEN PATH=0 DELAY=0 DO PULSE($OUT[21],TRUE,0.5)
+{% elif label == "HeatOnPoint" %}
+   Gripper(LASER_ON)
+{% elif label == "HeatOffPoint" %}
+   Gripper(LASER_OFF)
+{% endif %}
+
+{% endfor %}
+
+   $OUT[19]=TRUE
+   $OUT[20]=FALSE
+   $OUT[21]=FALSE
+   $OUT[22]=FALSE
+END
+
+DEF Gripper(i:IN)
+   INT i
+
+   SWITCH i
+   CASE 0
+      $OUT[19]=TRUE ; clamp cylinder
+      WAIT SEC 0.5
+      $OUT[20]=TRUE ; laser
+   CASE 1
+      WAIT SEC 0.5
+      $OUT[20]=FALSE ; laser
+      WAIT SEC 1
+   CASE 2
+      $OUT[19]=FALSE
+      $OUT[22]=TRUE
+      WAIT SEC 0.2
+      WAIT FOR $IN[20]
+      $OUT[22]=FALSE
+      WAIT SEC 0.2
+      $OUT[18]=TRUE ; feed tow
+      WAIT SEC 0.1
+      WAIT FOR $IN[18] ; tow in position
+      $OUT[18]=FALSE
+      $OUT[19]=TRUE ; clamp cylinder
+   DEFAULT
+   ENDSWITCH
+END

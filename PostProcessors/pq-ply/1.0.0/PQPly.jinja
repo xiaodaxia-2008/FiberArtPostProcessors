@@ -1,0 +1,46 @@
+{# developed with FiberArt 0.16.5 #}
+{# modify file extension #}
+{% do config.update({"file_suffix": ".afply"}) %}
+
+{# placement head configuration #}
+{% set num_tows = num_tows|default(4) %}
+{% set unit_scale = 1000 %}
+{% set scmd_base = 2**num_tows %}
+{% set course = namespace(number=0) %}
+
+{# open event: fiber restart #}
+{# close event: fiber cut #}
+;OpenEventName:Fiber Restar
+;CloseEventName:Fiber Cut
+N100 G90 G54 G64
+;N105 TRAORI
+
+{% for wp in waypoints %}
+    {% set cmd_no = 100 + loop.index*10 %}
+    {% set label = wp.registers.label %}
+
+    {% if label == "ApproachPoint" %}
+        {% set course.number = course.number + 1 %}
+;Course {{ course.number }}
+    {% endif %}
+
+    {# rotation matrix from quaternion: IJK is the tool Z-axis, UVW is the tool X-axis #}
+    {% set T = wp.pose[3:7]|quat_to_mat %}
+    {% set x, y, z = wp.pose[0], wp.pose[1], wp.pose[2] %}
+
+    N{{cmd_no}} G01
+    {{- " X%.4f Y%.4f Z%.4f" | format(x * unit_scale, y * unit_scale, z * unit_scale) }}
+    {{- " I%.4f J%.4f K%.4f" | format(T[0][2], T[1][2], T[2][2]) }}
+    {{- " U%.4f V%.4f W%.4f" | format(T[0][0], T[1][0], T[2][0]) }}
+    {{- " T%d;(%s)" | format(wp.registers.boundary_bits, wp.registers.boundary_bits_bin_str)
+        if label == "PlyStartBoundaryPoint" or label == "PlyEndBoundaryPoint"
+    }}
+    {{- " F%d" | format(wp.speed*60000) if wp.speed }}
+    {{- " M102" if label == "HeatOnPoint" }}
+    {{- " M103" if label == "HeatOffPoint" }}
+    {{- " S%d;(1%s)" | format(scmd_base + wp.registers.restart_cut_bits, wp.registers.restart_cut_bits_bin_str)
+        if label == "RestartPoint" or label == "CutPoint"
+    }}
+{% endfor %}
+
+;End

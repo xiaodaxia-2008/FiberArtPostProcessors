@@ -1,0 +1,4 @@
+{# developed with FiberArt 0.16.5 #}
+{% do config.update({"file_suffix": ".json"}) %}
+{% do config.update({"PostProcess_StripLineLeadingSpace": False}) %}
+{{waypoints|jsonify}}

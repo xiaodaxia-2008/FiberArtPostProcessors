@@ -1,0 +1,107 @@
+{# developed with FiberArt 0.17.0 #}
+{# comment starts with //, or jinja block comment style #}
+{# {% do config.update({"name": name + now.strftime("_%y%m%d%H_%M")}) %} #}
+{# {% set name = config["name"] %} #}
+
+{# modify file extension #}
+{% do config.update({"file_suffix": ".src"}) %}
+
+{# split long KRL program to several sub programs #}
+{% do config.update({"PostProcess_KRLMaxLinesPerFile": 10000}) %}
+
+{# file access rights: read, view(show in teachpad), positioning(execute and positioning) #}
+&ACCESS RVP
+{# release version #}
+&REL 1
+{# template path, set to kuka default #}
+&PARAM TEMPLATE = C:\KRC\Roboter\Template\vorgabe
+{# edit mask #}
+&PARAM EDITMASK = *
+DEF {{name}}()
+
+;Generated with FiberArt {{version}} at {{now}}
+{% if traj_info %}
+    ;{{"\n;".join(traj_info.splitlines()) }}
+{% endif %}
+;FOLD INI;%{PE}
+  ;FOLD BASISTECH INI
+    GLOBAL INTERRUPT DECL 3 WHEN $STOPMESS==TRUE DO IR_STOPM ( )
+    INTERRUPT ON 3
+    BAS (#INITMOV,0 )
+  ;ENDFOLD (BASISTECH INI)
+  ;FOLD USER INI
+    ;Make your modifications here
+
+  ;ENDFOLD (USER INI)
+;ENDFOLD (INI)
+
+{# 默认的工具号，注释里面是软件中设置的工具TCP位姿 #}
+BAS(#TOOL, 4) {{"; $TOOL = " ~ tcp|pose_to_kuka_frame_str if tcp}}
+{# 默认的基坐标号，注释里面是软件中设置的基坐标位姿 #}
+BAS(#BASE, 9) {{"; $BASE = " ~ base_frame|pose_to_kuka_frame_str if base_frame}}
+; BAS(#EX_BASE, 1)
+
+{# 默认速度 m/s #}
+BAS(#VEL_CP, {{"%.2f"|format(waypoints[0].registers.ply_params.post_processing.layup_speed|default(0.1))}}) ; [m/s]
+{# 点到点运动速度，按照百分比设置 #}
+BAS(#VEL_PTP, 50.0) ; [%]
+PTP $POS_ACT
+$APO.CDIS = 5 ; [mm] position approximation
+$APO.CORI = 5 ; [°]  orientation approximation
+; set E1 feed motor offset to current
+$JOINT_OFFSET[7] = $AXIS_ACT.E1
+
+; lowest 4 channels are used
+OUT3='B00001111' ; clamp cylinder down (all channels)
+OUT1='B00000000' ; cut cylinder up (all channels)
+OUT2='B00000000' ; feed cylinder up (all channels)
+heat = FALSE
+
+{# 设置是否过滤连续的重复点, 相邻的LIN指令如果位置相同则被过滤，每个位置的IO指令会保存的 #}
+{% set filter_duplicates = False %} 
+{# 如果位置差异小于该值，则认为是重复点 #}
+{% set tolerance = 0.0001 %} 
+
+{% for p in waypoints %}
+    {% set ch_mask = p.registers.get("channels", 0) %}
+    {% set label = p.registers.label %}
+    {% if label == "ApproachPoint" %}
+        $JOINT_OFFSET[7] = $AXIS_ACT.E1 - {{ "{:.2f}".format(p.registers.parameter * 1000) }}
+    {% endif %}
+
+    {% if label == "RestartPoint" %}
+        TRIGGER WHEN PATH = 0 DELAY = -50 DO OUT1='B0000{{ p.registers.clamp_bits_bin_str|reverse }}' ; cut up
+        TRIGGER WHEN PATH = 0 DELAY = 0 DO OUT2='B0000{{ p.registers.restart_bits_bin_str|reverse }}' ; feed down
+        TRIGGER WHEN PATH = 0 DELAY = 50 DO OUT3='B0000{{ p.registers.clamp_bits_bin_str|reverse }}' ; clamp up
+    {% elif label == "CutPoint" %}
+        TRIGGER WHEN PATH = 0 DELAY = -50 DO OUT3='B0000{{ p.registers.clamp_bits_bin_str|reverse }}' ; clamp down
+        TRIGGER WHEN PATH = 0 DELAY = 0 DO OUT1='B0000{{ '{:04b}'.format(ch_mask)|reverse }}' ; cut down
+    {% elif label == "PlyStartBoundaryPoint" %}
+        TRIGGER WHEN PATH = 0 DELAY = 0 DO OUT2='B0000{{ p.registers.restart_bits_bin_str|reverse }}' ; feed up
+    {% elif label == "HeatOnPoint" %}
+        TRIGGER WHEN PATH = 0 DELAY = 0 DO heat = TRUE
+    {% elif label == "HeatOffPoint" %}
+        TRIGGER WHEN PATH = 0 DELAY = 0 DO heat = FALSE
+    {% endif %}
+
+    {% set is_unique = loop.index >= waypoints|length or (p.registers.parameter - waypoints[loop.index].registers.parameter)|abs > tolerance %}
+    {% if not filter_duplicates or (filter_duplicates and is_unique) %}
+        {% set data = p|waypoint_to_kuka_e6pos_data(["E2"]) %}
+        {% do data.append(("E1", p.registers.parameter*1000))  %}
+
+        {% if p.motion_type == "MoveJ" %}
+            PTP {{ data|join_tuple("{} {:.2f}", prefix="{", suffix="}") }} {{" ;" ~ label }}
+        {% else %}
+            LIN {{ data|join_tuple("{} {:.2f}", prefix="{", suffix="}") }} C_DIS {{" ;" ~ label }}
+        {% endif %}
+    {% endif %}
+
+    // {{"BAS(#VEL_CP, %.2f)"|format(p.speed) if p.speed }}
+
+{% endfor %}
+
+OUT3='B00001111' ; clamp cylinder down (all channels)
+OUT1='B00000000' ; cut cylinder up (all channels)
+OUT2='B00000000' ; feed cylinder up (all channels)
+heat = FALSE
+END

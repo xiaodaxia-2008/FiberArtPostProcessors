@@ -1,0 +1,41 @@
+{# developed with FiberArt 0.21.8 #}
+{# comment starts with // #}
+
+{# modify file extension #}
+{% do config.update({"file_suffix": ".src"}) %}
+
+{# split long KRL program to several sub programs #}
+{# {% do config.update({"PostProcess_KRLMaxLinesPerFile": 10000}) %} #}
+
+{# file access rights: read, view(show in teachpad), positioning(execute and positioning) #}
+&ACCESS RVP
+{# release version #}
+&REL 1
+{# template path, set to kuka default #}
+&PARAM TEMPLATE = C:\KRC\Roboter\Template\vorgabe
+{# edit mask #}
+&PARAM EDITMASK = *
+DEF {{name}}()
+
+;Generated with FiberArt {{version}} at {{now}}
+{% if traj_info %}
+    ;{{"\n;".join(traj_info.splitlines()) }}
+{% endif %}
+
+{{"; $TOOL = " + tcp|pose_to_kuka_frame_str if tcp}}
+; BAS(#VEL_CP, 0.1) ; [m/s]
+; BAS(#VEL_PTP, 50.0) ; [%]
+; call this subprogam with "{{name}}()"  in any main program
+
+{% for p in waypoints %}
+    {% set label = p.registers.label %}
+
+    {% if p.motion_type == "MoveJ" %}
+        PTP {{p|waypoint_to_kuka_e6axis_str}} ;{{ label }}
+    {% else %}
+        LIN {{ p|waypoint_to_kuka_e6pos_str("E") }} C_DIS ; {{ label }}
+    {% endif %}
+
+{% endfor %}
+
+END

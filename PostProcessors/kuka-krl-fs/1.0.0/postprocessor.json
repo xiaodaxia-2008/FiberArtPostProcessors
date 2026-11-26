@@ -1,0 +1,15 @@
+{
+  "id": "kuka-krl-fs",
+  "name": "KukaKRLFS",
+  "description": {
+    "zh": "适用于 FS 单元的 KUKA KRL 程序，输出 .src。",
+    "en": "KUKA KRL program for the FS cell (.src)."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.25.2",
+    "max_exclusive": "0.25.3"
+  },
+  "file": "KukaKRLFS.jinja",
+  "sha256": "b6b961973dc73e7322bd08709ecda0578e3e2701c09b3f7ff172c2b2de913918"
+}

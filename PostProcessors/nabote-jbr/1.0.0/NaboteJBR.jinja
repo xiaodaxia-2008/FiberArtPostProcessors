@@ -1,0 +1,127 @@
+{#
+Copyright © 2026 Zen Shawn. All rights reserved.
+
+@file NaboteJBR.jinja
+@author Zen Shawn
+@email xiaozisheng2008@hotmail.com
+@date 2026-11-09 22:43:24
+
+Nabote offline-programming JBR postprocessor. The input pose is
+[x, y, z, qx, qy, qz, qw] in metres and quaternion xyzw order. Nabote's
+description specifies X'Y'Z' Euler angles in radians for Cartesian points.
+#}
+
+{# JBR is fixed-column/controller syntax; retain the template's line layout. #}
+{% do config.update({
+    "file_suffix": ".JBR",
+    "PostProcess_MergeWhiteSpaces": false,
+    "PostProcess_StripLineLeadingSpace": false
+}) %}
+
+{% set Comment = "/" ~ "/" %}
+{% set IOComment = "##" %}
+{% set point_width = 4 %}
+{% set joint_speed = 10 %}
+{% set linear_speed_default = 10 %}
+{% set acceleration = 1 %}
+{% set deceleration = 1 %}
+{% set joint_acceleration = 10 %}
+{% set joint_deceleration = 10 %}
+{% set tool_number = 2 %}
+{% set user_number = 1 %}
+
+{% if not waypoints %}
+{{ "Nabote JBR postprocessor requires at least one waypoint."|raise }}
+{% endif %}
+
+{#
+The supplied JBR description defines an E point as:
+coordinate system, angle/radian flag, six robot values, three external-axis
+values, and three reserved zeros.  A positioner joint is the first external
+axis.  The JBR examples use 3/user + 1/radian for Cartesian points and
+0/joint + 0/degree for joint points.
+#}
+{% macro point_id(index) -%}
+{{ "%04d"|format(index) }}
+{%- endmacro %}
+
+{% macro validate_waypoint(p, index) -%}
+{% set dofs = p.dofs|default([0, 6, 0]) %}
+{% set tdof = dofs[0] if dofs and dofs|length == 3 else 0 %}
+{% set rdof = dofs[1] if dofs and dofs|length == 3 else 6 %}
+{% set pdof = dofs[2] if dofs and dofs|length == 3 else 0 %}
+{% if not p.joints or p.joints|length < tdof + rdof + pdof %}
+{{ ("Waypoint " ~ index ~ " has insufficient joint values for dofs=" ~ dofs)|raise }}
+{% endif %}
+{% if rdof < 6 %}
+{{ ("Waypoint " ~ index ~ " requires six robot joints, got rdof=" ~ rdof)|raise }}
+{% endif %}
+{% if p.motion_type != "MoveJ" and (not p.pose or p.pose|length < 7) %}
+{{ ("Waypoint " ~ index ~ " has no complete Cartesian pose for " ~ p.motion_type)|raise }}
+{% endif %}
+{%- endmacro %}
+
+{{ Comment }}DIR
+{{ Comment }}JOB
+{{ Comment }}NAME {{ name|default("FiberArtProg") }}
+{{ Comment }}POS
+{{ Comment }}/NPOS {{ waypoints|length }},0,0,0,0,0
+{{ Comment }}/POSTYPE PULSE
+{{ Comment }}/PULSE
+{% for p in waypoints %}
+{{ validate_waypoint(p, loop.index) }}
+{% set dofs = p.dofs|default([0, 6, 0]) %}
+{% set tdof = dofs[0] if dofs and dofs|length == 3 else 0 %}
+{% set rdof = dofs[1] if dofs and dofs|length == 3 else 6 %}
+{% set pdof = dofs[2] if dofs and dofs|length == 3 else 0 %}
+{% set id = point_id(loop.index) %}
+{% set external_joint = p.joints[tdof + rdof] * 180 / math.pi if pdof > 0 else 0 %}
+{% set external_cartesian = p.joints[tdof + rdof] if pdof > 0 else 0 %}
+{% if p.motion_type == "MoveJ" %}
+{% set joints = p.joints[tdof:tdof + 6] %}
+{% if pdof > 0 %}
+E{{ id }} = 0,0,{{ "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f"|format(joints[0] * 180 / math.pi, joints[1] * 180 / math.pi, joints[2] * 180 / math.pi, joints[3] * 180 / math.pi, joints[4] * 180 / math.pi, joints[5] * 180 / math.pi) }},{{ "%.6f"|format(external_joint) }},0,0,0,0,0
+{% else %}
+P{{ id }} = 0,0,{{ "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f"|format(joints[0] * 180 / math.pi, joints[1] * 180 / math.pi, joints[2] * 180 / math.pi, joints[3] * 180 / math.pi, joints[4] * 180 / math.pi, joints[5] * 180 / math.pi) }}
+{% endif %}
+{% else %}
+{% set euler = p.pose[3:7]|quat_to_euler_angles("XYZ", false) %}
+{% if pdof > 0 %}
+E{{ id }} = 3,1,{{ "%.6f,%.6f,%.6f,%.9f,%.9f,%.9f"|format(p.pose[0] * 1000, p.pose[1] * 1000, p.pose[2] * 1000, euler[0], euler[1], euler[2]) }},{{ "%.9f"|format(external_cartesian) }},0,0,0,0,0
+{% else %}
+P{{ id }} = 3,1,{{ "%.6f,%.6f,%.6f,%.9f,%.9f,%.9f"|format(p.pose[0] * 1000, p.pose[1] * 1000, p.pose[2] * 1000, euler[0], euler[1], euler[2]) }}
+{% endif %}
+{% endif %}
+{% endfor %}
+{{ Comment }}INSTRUCTION
+{{ Comment }}/DATE {{now}}
+NOP
+SWITCHTOOL ({{tool_number}})
+SWITCHUSER ({{user_number}})
+{% for p in waypoints %}
+{% set dofs = p.dofs|default([0, 6, 0]) %}
+{% set pdof = dofs[2] if dofs and dofs|length == 3 else 0 %}
+{% set id = point_id(loop.index) %}
+{% set label = p.registers.get("label", "") %}
+{% set speed = (p.speed * 1000)|round|int if p.speed else linear_speed_default %}
+{% if speed < 1 %}{% set speed = 1 %}{% endif %}
+{% if speed > 9999 %}{% set speed = 9999 %}{% endif %}
+{% set io_commands = p.commands|default([]) %}
+{% if pdof > 0 %}
+{% if p.motion_type == "MoveJ" %}
+MOVJEXT E{{ id }} VJ = {{joint_speed}} %  PL = 0 ACC = {{joint_acceleration}} DEC = {{joint_deceleration}} SYNC = 1
+{% else %}
+MOVLEXT E{{ id }} V = {{speed}} mm/s  PL = 0 ACC = {{acceleration}} DEC = {{deceleration}} SYNC = 1
+{% endif %}
+{% else %}
+{% if p.motion_type == "MoveJ" %}
+MOVJ P{{ id }} VJ = {{joint_speed}} %  PL = 0 ACC = {{joint_acceleration}} DEC = {{joint_deceleration}}
+{% else %}
+MOVL P{{ id }} V = {{speed}} mm/s  PL = 0 ACC = {{acceleration}} DEC = {{deceleration}}
+{% endif %}
+{% endif %}
+{% for command in io_commands %}
+{{ IOComment }}IO: {{ command }}
+{% endfor %}
+{% endfor %}
+END

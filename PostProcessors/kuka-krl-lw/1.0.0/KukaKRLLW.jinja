@@ -1,0 +1,124 @@
+{# KUKA KRL post processor for the Layway AFP cell. #}
+{# All custom outputs are 0.2 s pulse commands. #}
+
+{% do config.update({"file_suffix": ".src"}) %}
+{% do config.update({"PostProcess_KRLMaxLinesPerFile": 10000}) %}
+{% do config.update({"PostProcess_StripLineLeadingSpace": false}) %}
+
+&ACCESS RVP
+&REL 1
+&PARAM TEMPLATE = C:\KRC\Roboter\Template\vorgabe
+&PARAM EDITMASK = *
+DEF {{ name }}()
+   DECL INT i
+
+   ;Generated with FiberArt {{ version }} at {{ now }}
+   {% if traj_info %}
+   ;{{ "\n   ;".join(traj_info.splitlines()) }}
+   {% endif %}
+
+   GLOBAL INTERRUPT DECL 3 WHEN $STOPMESS==TRUE DO IR_STOPM()
+   INTERRUPT ON 3
+   BAS(#INITMOV,0)
+
+   FOR i=1 TO 6
+      $VEL_AXIS[i]=20
+      $ACC_AXIS[i]=15
+   ENDFOR
+   $ADVANCE=5
+   $VEL.CP=0.05 ; [m/s]
+   $ACC.CP=1 ; [m/s^2]
+   $VEL.ORI1=200 ; [deg/s]
+   $VEL.ORI2=200 ; [deg/s]
+   $ACC.ORI1=200 ; [deg/s^2]
+   $ACC.ORI2=200 ; [deg/s^2]
+   $APO.CDIS=2.0 ; [mm]
+   $APO.CPTP=3 ; [%]
+   $APO.CVEL=100 ; [%]
+   $ORI_TYPE=#VAR
+   $CIRC_TYPE=#BASE
+
+   $BASE=BASE_DATA[1] {{ "; $BASE = " ~ base_frame|pose_to_kuka_frame_str if base_frame }}
+   ; $BASE=EK (MACHINE_DEF[2]. ROOT, MACHINE_DEF[2]. MECH_TYPE, BASE_DATA[2])
+   ; $ACT_BASE=2
+
+   $ACT_TOOL=1
+   $TOOL=TOOL_DATA[1] {{ "; $TOOL = " ~ tcp|pose_to_kuka_frame_str if tcp }}
+   $LOAD=LOAD_DATA[1]
+
+   ; Prepare the tape and enable the spool brake.
+   PULSE($OUT[7],TRUE,0.2) ; Enable spool brake
+   PULSE($OUT[4],TRUE,0.2) ; Main tape feed
+   WAIT SEC 1.5
+   PULSE($OUT[3],TRUE,0.2) ; Tape cut
+   WAIT SEC 1.0
+   PULSE($OUT[4],TRUE,0.2) ; Main tape feed
+   WAIT SEC 0.5
+   PULSE($OUT[22],TRUE,0.2) ; Enable air blower
+   AfpLineNum = 0
+   AfpLayerNum = 0
+
+PTP $POS_ACT
+
+{% set total_parameter = waypoints[-1].registers.parameter|default(0) if waypoints else 0 %}
+{% set progress_state = namespace(last_progress=-1) %}
+{% set layer_state = namespace(index=none) %}
+{% set line_state = namespace(number=0, course_uuid=none) %}
+{% set null_uuid = "00000000-0000-0000-0000-000000000000" %}
+{% for p in waypoints %}
+   {% set label = p.registers.label|default("") %}
+   {% set trajectory_index = p.registers.get("trajectory_index") %}
+   {% set trajectory_name = p.registers.get("trajectory_name", "") %}
+   {% set course_uuid = p.registers.get("course_uuid") %}
+
+   {% if trajectory_index is not none and trajectory_index != layer_state.index %}
+   AfpLayerNum = {{ trajectory_index }} ; {{ trajectory_name }}
+      {% set layer_state.index = trajectory_index %}
+   {% endif %}
+
+   {% if course_uuid and course_uuid != null_uuid and course_uuid != line_state.course_uuid %}
+      {% set line_state.number = line_state.number + 1 %}
+   AfpLineNum = {{ line_state.number }}
+      {% set line_state.course_uuid = course_uuid %}
+   {% endif %}
+
+   {% if label == "ContactPoint" %}
+   TRIGGER WHEN DISTANCE=1 DELAY=0 DO PULSE($OUT[5],TRUE,0.2) ; Push AFP head roller down
+   {% elif label == "HeatOnPoint" %}
+   TRIGGER WHEN DISTANCE=1 DELAY=0 DO PULSE($OUT[39],TRUE,0.2) ; Auxiliary tape feed
+   TRIGGER WHEN DISTANCE=1 DELAY=0 DO PULSE($OUT[1],TRUE,0.2) ; Enable laser emission
+   {% elif label == "CutPoint" %}
+   TRIGGER WHEN DISTANCE=1 DELAY=giTapeCutDelay DO PULSE($OUT[3],TRUE,0.2) ; Tape cut
+   {% elif label == "HeatOffPoint" %}
+   TRIGGER WHEN DISTANCE=1 DELAY=0 DO PULSE($OUT[2],TRUE,0.2) ; Disable laser emission
+   {% elif label == "DetachPoint" %}
+   TRIGGER WHEN DISTANCE=1 DELAY=0 DO PULSE($OUT[6],TRUE,0.2) ; Pull AFP head roller up
+   {% endif %}
+
+   {% if total_parameter > 0 %}
+      {% set progress = p.registers.parameter * 100 / total_parameter %}
+   {% else %}
+      {% set progress = loop.index * 100 / (waypoints|length) %}
+   {% endif %}
+   {% if loop.first or loop.last or progress - progress_state.last_progress > 1.0 %}
+   AfpProgramProgress = {{ "%.3f"|format(progress) }}
+      {% set progress_state.last_progress = progress %}
+   {% endif %}
+
+   {% if p.motion_type == "MoveJ" %}
+   BAS(#PTP_PARAMS,20)
+   PTP {{ p|waypoint_to_kuka_e6pos_str }} ; {{ label }}
+   {% else %}
+      {% if p.speed %}
+   BAS(#CP_PARAMS,{{ "%.3f"|format(p.speed) }})
+      {% endif %}
+   LIN {{ p|waypoint_to_kuka_e6pos_str }} C_VEL ; {{ label }}
+   {% endif %}
+
+   {% if label == "DetachPoint" %}
+   TRIGGER WHEN DISTANCE=1 DELAY=0 DO PULSE($OUT[4],TRUE,0.2) ; Main tape feed
+   {% endif %}
+
+{% endfor %}
+   PULSE($OUT[23],TRUE,0.2) ; Disable air blower
+END

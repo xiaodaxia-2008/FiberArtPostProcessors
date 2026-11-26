@@ -1,0 +1,58 @@
+{# developed with FiberArt 0.16.5 #}
+{# modify file extension #} 
+{% do config.update({"file_suffix": ".nc"}) %}
+; Generated with FiberArt {{version}} at {{now}}
+{{ "; " ~ traj_info.splitlines()|join("\n; ") if traj_info }}
+; absolute dimensioning
+N10 G90
+; Definition/activation of a machining coordinate system
+N20 #CS OFF ALL
+; offset from activated $BASE
+N30 #CS DEF[1][0.0000,0.0000,0.0000,0.0000,0.0000,0.0000]
+; activate above defined CS
+N40 #CS ON[1]
+; enable free form surface operation, with polynomial insertion, contour error 1.0mm
+N50 #HSC ON [OPMODE 1 CONTERROR 1.0]
+
+{% set num_tows = num_tows|default(4) %}
+{% set scmd_base = 2**num_tows %}
+{% set state = namespace(mcs=False) %}
+
+N60 M03 S{{scmd_base}} F6000
+
+{% for p in waypoints %}
+{% set n = loop.index * 10 + 60 %}
+{% set label = p.registers.label %}
+
+{% if loop.index == 1 and p.joints %}
+    ;N{{n-5}} G01 {{p|waypoint_to_kuka_e6axis_str("E")}}
+{% endif %}
+
+{% if p.motion_type == "MoveJ" %}
+    N{{n-1}} #MCS ON ; start joint space motion, XYZABC maps to A1~A6
+    N{{n}} G01 {{p|waypoint_to_kuka_cnc_e6axis_str("Y")}} ; {{ label }}
+    {% set state.mcs = True %}
+{% else %}
+    {% if state.mcs %}
+        N{{n+1}} #MCS OFF ; end joint space motion
+        {% set state.mcs = False %}
+    {% endif %}
+    {# m/s 转化为 mm/min #} 
+    N{{n}} G01 {{p|waypoint_to_kuka_cnc_e6pos_str("Y")}} ; {{ label }}
+{% endif %}
+
+{% if p.speed %}
+    N{{n+1}} {{"F%d"|format(p.speed*60000) if p.speed}}
+{% endif %}
+
+{% if label == "HeatOnPoint" %}
+    N{{n+2}} M102 ; heat on
+{% elif label == "HeatOffPoint" %}
+    N{{n+2}} M103 ; heat off
+{% elif label == "RestartPoint" or label == "CutPoint" %}
+    N{{n+2}} S{{scmd_base + p.registers.restart_cut_bits}} ; {{ p.registers.restart_cut_bits_bin_str }}
+{% endif %}
+
+{% endfor %}
+
+N{{(waypoints|length + 7) * 10}} M30

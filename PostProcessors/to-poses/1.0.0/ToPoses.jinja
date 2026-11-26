@@ -1,0 +1,7 @@
+{# developed with FiberArt 0.16.5 #}
+{% do config.update({"file_suffix": ".poses"}) %}
+# X, Y, Z, RX, RY, RZ; XYZ is meter, RX/RY/RZ is radians
+# Extrinsic XYZ OR Intrinsic ZYX order: R = Rot(Z, RZ) * Rot(Y, RY) * Rot(X, RX) 
+{% for waypoint in waypoints %}
+    {{"%.4f, %.4f, %.4f"|format(*waypoint.pose[:3])}}, {{"%.4f, %.4f, %.4f"|format(*waypoint.pose[3:]|quat_to_euler_angles("xyz", false))}}
+{% endfor %}

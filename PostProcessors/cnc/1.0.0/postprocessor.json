@@ -1,0 +1,15 @@
+{
+  "id": "cnc",
+  "name": "CNC",
+  "description": {
+    "zh": "通用 CNC 轨迹程序，输出 .nc。",
+    "en": "General CNC trajectory program (.nc)."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.25.2",
+    "max_exclusive": "0.25.3"
+  },
+  "file": "CNC.jinja",
+  "sha256": "d3c803d4e6cc24bec288ca2eafce5ce2351d8dda9a3ad346bb7881c7072e5459"
+}

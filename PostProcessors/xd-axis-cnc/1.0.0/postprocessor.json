@@ -1,0 +1,15 @@
+{
+  "id": "xd-axis-cnc",
+  "name": "XDAxisCNC",
+  "description": {
+    "zh": "输出 XD 龙门 XYZABC 轴运动与铺放工艺指令。",
+    "en": "XD CNC program with XYZABC gantry motion and layup commands."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.25.2",
+    "max_exclusive": "0.25.3"
+  },
+  "file": "XDAxisCNC.jinja",
+  "sha256": "39cbabcdb4a75d8053ce6e09c89192203b429e1d04ee5aa1c45685488af8b270"
+}

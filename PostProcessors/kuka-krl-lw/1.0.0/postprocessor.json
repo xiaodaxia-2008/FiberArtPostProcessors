@@ -1,0 +1,15 @@
+{
+  "id": "kuka-krl-lw",
+  "name": "KukaKRLLW",
+  "description": {
+    "zh": "适用于 Layway 铺放单元的 KUKA KRL 程序，输出 .src。",
+    "en": "KUKA KRL program for the Layway AFP cell (.src)."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.25.2",
+    "max_exclusive": "0.25.3"
+  },
+  "file": "KukaKRLLW.jinja",
+  "sha256": "5c1cc4b09d298ec55b07d233d1eb45b96eb499e2bce38437d48d95309da4091c"
+}

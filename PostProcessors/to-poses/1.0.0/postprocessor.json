@@ -1,0 +1,15 @@
+{
+  "id": "to-poses",
+  "name": "ToPoses",
+  "description": {
+    "zh": "导出 TCP 位姿，位置为米，欧拉角为弧度。",
+    "en": "Export TCP poses with positions in metres and Euler angles in radians."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.25.2",
+    "max_exclusive": "0.25.3"
+  },
+  "file": "ToPoses.jinja",
+  "sha256": "09a1a69f0efddf5e7049b0f31f95d0b9e469fb65d78431bce576dd654d84fc92"
+}

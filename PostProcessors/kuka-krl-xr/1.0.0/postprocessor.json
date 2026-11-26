@@ -1,0 +1,15 @@
+{
+  "id": "kuka-krl-xr",
+  "name": "KukaKRLXR",
+  "description": {
+    "zh": "适用于 XR 单元的 KUKA KRL 程序，输出 .src。",
+    "en": "KUKA KRL program for the XR cell (.src)."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.25.2",
+    "max_exclusive": "0.25.3"
+  },
+  "file": "KukaKRLXR.jinja",
+  "sha256": "3fe570fee86e026a24d36218351dd97cc92b12382d7c6b458b0f6d86f509298d"
+}

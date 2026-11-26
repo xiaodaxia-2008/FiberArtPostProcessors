@@ -1,0 +1,113 @@
+{# 通用 CNC 后处理 (8 通道加持、重送、剪切气缸 24 位整数控制) #}
+{# modify file extension #} 
+{% do config.update({"file_suffix": ".nc"}) %}
+{# comment prefix: built from pieces because the double slash is the Jinja line comment prefix #}
+{% set Comment = ";" ~ "/" ~ "/" %}
+{{ Comment }} Generated with FiberArt {{version}} at {{now}}
+{{ Comment }} ==============================================================================
+{{ Comment }} WARNING: MANUAL VERIFICATION REQUIRED
+{{ Comment }}   This program MUST be reviewed and verified by a qualified operator before
+{{ Comment }}   running on a real machine. Check axis definitions, coordinate systems, travel
+{{ Comment }}   limits, feed rates, collision clearance and process commands (M/S codes), and
+{{ Comment }}   dry-run it (e.g. at reduced speed or without material) first.
+{{ Comment }} DISCLAIMER
+{{ Comment }}   This program is generated automatically by FiberArt and is provided "AS IS"
+{{ Comment }}   without warranty of any kind. To the maximum extent permitted by applicable
+{{ Comment }}   law, the software vendor is not liable for any damage, injury, production
+{{ Comment }}   loss or other consequence arising from the use of this program. The user is
+{{ Comment }}   solely responsible for verifying its correctness and for safe machine operation.
+{{ Comment }} ==============================================================================
+{{ Comment }} Axis definitions:
+{{ Comment }}   X, Y, Z : Tool TCP position in workpiece coordinate system [mm]
+{{ Comment }}   A, B, C : Tool TCP orientation (KUKA ABC Euler angles Z-Y-X) [deg]
+{{ Comment }}   U      : Positioner external rotary axis angle [deg]
+{{ Comment }}   W      : Feed motor cumulative command position (feed_position) [mm]
+{{ Comment }} Process commands:
+{{ Comment }}   S<int>  : 24-bit cylinder state (Bits 16-23: Cut, Bits 8-15: Feed, Bits 0-7: Clamp)
+{{ Comment }}   M101    : Program start
+{{ Comment }}   M102    : Program close
+{{ Comment }}   M103    : Heat and blow on
+{{ Comment }}   M104    : Heat and blow off
+{{ Comment }} ==============================================================================
+{{ Comment ~ " " ~ traj_info.splitlines()|join("\n" ~ Comment ~ " ") if traj_info }}
+{{ Comment }} absolute dimensioning and workpiece coordinate system
+N10 G90 G54
+
+{# 丝路通道数，默认 8 通道 #}
+{% set num_tows = num_tows|default(8) %}
+{% set all_channels = (2**num_tows) - 1 %}
+{# 剪切动作保持延时 (秒)，默认 1.0 秒 (1000ms) #}
+{% set cut_dwell = cut_dwell|default(1.0) %}
+{# 外部轴配置: U=变位机 (positioner), W=重送电机 (feed motor, 对应 feed_position*1000 mm，每道 G92 置零、空闲保持) #}
+{# 气缸状态: 最低 8 位=加持(clamp), 中间 8 位=重送(feed), 最高 8 位=剪切(cut) #}
+{# 初始状态: 全通道加持夹紧(255), 重送关闭(0), 剪切关闭(0) #}
+{% set state = namespace(clamp=all_channels, feed=0, cut=0) %}
+{% set init_scmd = state.cut * 65536 + state.feed * 256 + state.clamp %}
+
+N60 M101 S{{init_scmd}} F6000 {{ Comment }} program start, clamp down (all), feed up, cut up ({{ "{:08b} {:08b} {:08b}".format(state.cut, state.feed, state.clamp) }})
+
+{% for p in waypoints %}
+{% set n = loop.index * 10 + 60 %}
+{% set label = p.registers.label %}
+{% set ch = p.registers.get("channels", 0) or p.registers.get("restart_bits", 0) or all_channels %}
+
+{% set feed_pos_mm = (p.registers.get("feed_position", 0.0)) * 1000 %}
+{% if label == "ApproachPoint" %}
+    {# 在每道丝路起点使用 G92 将 W 当前物理位置预置为本道起点坐标（0.00），不驱动重送电机倒转回零 #}
+    {{ Comment }} Preset W coordinate to course start feed_position (0.00) without reversing feed motor
+    N{{n-1}} G92 W{{"{:.2f}".format(feed_pos_mm)}} {{ Comment }} preset W coordinate (delta=0, no motor motion)
+{% endif %}
+
+{% set data = p|waypoint_to_kuka_e6pos_data(["U"]) %}
+{% do data.append(("W", feed_pos_mm)) %}
+{% if p.motion_type == "MoveJ" %}
+    N{{n}} G00 {{ data|join_tuple("{}{:.2f}", sep=" ") }} {{ Comment }} {{ label }}
+{% else %}
+    {# m/s 转化为 mm/min #} 
+    N{{n}} G01 {{ data|join_tuple("{}{:.2f}", sep=" ") }} {{ Comment }} {{ label }}
+{% endif %}
+
+{% if p.speed %}
+    N{{n+1}} {{"F%d"|format(p.speed*60000) if p.speed}}
+{% endif %}
+
+{% if label == "HeatOnPoint" %}
+    N{{n+2}} M103 {{ Comment }} heat and blow on
+{% elif label == "HeatOffPoint" %}
+    N{{n+2}} M104 {{ Comment }} heat and blow off
+{% elif label == "RestartPoint" %}
+    {# 重送开启 (feed down), 加持关闭/释放 (clamp up), 剪切关闭 (cut up) #}
+    {% set state.feed = b_or(state.feed, ch) %}
+    {% set state.clamp = b_and(state.clamp, b_not(ch)) %}
+    {% set state.cut = b_and(state.cut, b_not(ch)) %}
+    {% set scmd = state.cut * 65536 + state.feed * 256 + state.clamp %}
+    N{{n+2}} S{{scmd}} {{ Comment }} feed down, clamp up ({{ "{:08b} {:08b} {:08b}".format(state.cut, state.feed, state.clamp) }})
+{% elif label == "PlyStartBoundaryPoint" %}
+    {# 重送关闭/抬起 (feed up) #}
+    {% set state.feed = b_and(state.feed, b_not(ch)) %}
+    {% set scmd = state.cut * 65536 + state.feed * 256 + state.clamp %}
+    N{{n+2}} S{{scmd}} {{ Comment }} feed up ({{ "{:08b} {:08b} {:08b}".format(state.cut, state.feed, state.clamp) }})
+{% elif label == "CutPoint" %}
+    {# 剪切开启 (cut down), 加持开启/夹紧 (clamp down) #}
+    {% set state.clamp = b_or(state.clamp, ch) %}
+    {% set state.cut = b_or(state.cut, ch) %}
+    {% set scmd_cut_on = state.cut * 65536 + state.feed * 256 + state.clamp %}
+    N{{n+2}} S{{scmd_cut_on}} {{ Comment }} cut down, clamp down ({{ "{:08b} {:08b} {:08b}".format(state.cut, state.feed, state.clamp) }})
+    {% if cut_dwell > 0 %}
+    N{{n+3}} G04 X{{"%.2f"|format(cut_dwell)}} {{ Comment }} dwell {{ (cut_dwell * 1000)|round|int }}ms
+    {% set n_cut_up = n + 4 %}
+    {% else %}
+    {% set n_cut_up = n + 3 %}
+    {% endif %}
+    {# 剪切关闭/抬起复位 (cut up) #}
+    {% set state.cut = b_and(state.cut, b_not(ch)) %}
+    {% set scmd_cut_off = state.cut * 65536 + state.feed * 256 + state.clamp %}
+    N{{n_cut_up}} S{{scmd_cut_off}} {{ Comment }} cut up ({{ "{:08b} {:08b} {:08b}".format(state.cut, state.feed, state.clamp) }})
+{% endif %}
+
+{% endfor %}
+
+{# 结束后全部复位为安全初始状态: 加持全部夹紧, 重送关闭, 剪切关闭 #}
+{% set final_scmd = all_channels %}
+N{{(waypoints|length + 7) * 10 - 2}} S{{final_scmd}} {{ Comment }} reset cylinders: clamp down (all), feed up, cut up ({{ "{:08b} {:08b} {:08b}".format(0, 0, all_channels) }})
+N{{(waypoints|length + 7) * 10}} M102 {{ Comment }} program close

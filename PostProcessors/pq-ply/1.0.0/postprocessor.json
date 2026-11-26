@@ -1,0 +1,15 @@
+{
+  "id": "pq-ply",
+  "name": "PQPly",
+  "description": {
+    "zh": "输出含铺层与丝束工艺指令的 .afply 程序。",
+    "en": "Ply program with tow process commands (.afply)."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.25.2",
+    "max_exclusive": "0.25.3"
+  },
+  "file": "PQPly.jinja",
+  "sha256": "76143b1e3b297f718ac858d6536bc9978925fb79e85a2d192b3006b519921f26"
+}
