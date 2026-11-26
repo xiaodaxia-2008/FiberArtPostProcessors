@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "postprocessors": [
+    {
+      "id": "cnc",
+      "name": "CNC",
+      "description": {
+        "zh": "通用 CNC 轨迹程序，输出 .nc。",
+        "en": "General CNC trajectory program (.nc)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/cnc/1.0.0/CNC.jinja",
+      "sha256": "d3c803d4e6cc24bec288ca2eafce5ce2351d8dda9a3ad346bb7881c7072e5459",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "kuka-cnc",
+      "name": "KukaCNC",
+      "description": {
+        "zh": "KUKA CNC 轨迹程序，输出 .nc。",
+        "en": "KUKA CNC trajectory program (.nc)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/kuka-cnc/1.0.0/KukaCNC.jinja",
+      "sha256": "8f1a366fad79b57f8107df93c644968ba51c279975fa357c6b006082c492ee07",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "kuka-krl",
+      "name": "KukaKRL",
+      "description": {
+        "zh": "通用 KUKA KRL 机器人程序，输出 .src。",
+        "en": "General KUKA KRL robot program (.src)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/kuka-krl/1.0.0/KukaKRL.jinja",
+      "sha256": "1f7e5fc178f232c9166c45e80529490a2e510419fbe633e337909ed600feef2b",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "kuka-krl-fs",
+      "name": "KukaKRLFS",
+      "description": {
+        "zh": "适用于 FS 单元的 KUKA KRL 程序，输出 .src。",
+        "en": "KUKA KRL program for the FS cell (.src)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/kuka-krl-fs/1.0.0/KukaKRLFS.jinja",
+      "sha256": "b6b961973dc73e7322bd08709ecda0578e3e2701c09b3f7ff172c2b2de913918",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "kuka-krl-lw",
+      "name": "KukaKRLLW",
+      "description": {
+        "zh": "适用于 Layway 铺放单元的 KUKA KRL 程序，输出 .src。",
+        "en": "KUKA KRL program for the Layway AFP cell (.src)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/kuka-krl-lw/1.0.0/KukaKRLLW.jinja",
+      "sha256": "5c1cc4b09d298ec55b07d233d1eb45b96eb499e2bce38437d48d95309da4091c",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "kuka-krl-xr",
+      "name": "KukaKRLXR",
+      "description": {
+        "zh": "适用于 XR 单元的 KUKA KRL 程序，输出 .src。",
+        "en": "KUKA KRL program for the XR cell (.src)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/kuka-krl-xr/1.0.0/KukaKRLXR.jinja",
+      "sha256": "3fe570fee86e026a24d36218351dd97cc92b12382d7c6b458b0f6d86f509298d",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "nabote-jbr",
+      "name": "NaboteJBR",
+      "description": {
+        "zh": "纳博特 / iNexBot 机器人程序，输出 .JBR。",
+        "en": "Nabote / iNexBot robot program (.JBR)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/nabote-jbr/1.0.0/NaboteJBR.jinja",
+      "sha256": "139651a48af94242066f3b90e20f6a51e75cd7ea1f6631fa5c280dce89e6a4de",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "pq-ply",
+      "name": "PQPly",
+      "description": {
+        "zh": "输出含铺层与丝束工艺指令的 .afply 程序。",
+        "en": "Ply program with tow process commands (.afply)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/pq-ply/1.0.0/PQPly.jinja",
+      "sha256": "76143b1e3b297f718ac858d6536bc9978925fb79e85a2d192b3006b519921f26",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "to-json",
+      "name": "ToJson",
+      "description": {
+        "zh": "将轨迹数据导出为 JSON。",
+        "en": "Export trajectory data as JSON."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/to-json/1.0.0/ToJson.jinja",
+      "sha256": "b8d83bbb813013d0c747e19fbd7848b3cbb960d88d7a64253a21080929eb9926",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "to-poses",
+      "name": "ToPoses",
+      "description": {
+        "zh": "导出 TCP 位姿，位置为米，欧拉角为弧度。",
+        "en": "Export TCP poses with positions in metres and Euler angles in radians."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/to-poses/1.0.0/ToPoses.jinja",
+      "sha256": "09a1a69f0efddf5e7049b0f31f95d0b9e469fb65d78431bce576dd654d84fc92",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "xd-axis-cnc",
+      "name": "XDAxisCNC",
+      "description": {
+        "zh": "输出 XD 龙门 XYZABC 轴运动与铺放工艺指令。",
+        "en": "XD CNC program with XYZABC gantry motion and layup commands."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/xd-axis-cnc/1.0.0/XDAxisCNC.jinja",
+      "sha256": "39cbabcdb4a75d8053ce6e09c89192203b429e1d04ee5aa1c45685488af8b270",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "xd-cnc",
+      "name": "XDCNC",
+      "description": {
+        "zh": "输出 XD CNC 的 TCP 位姿、外部轴和铺放工艺指令。",
+        "en": "XD CNC program with TCP poses, an external axis, and layup commands."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.25.2",
+        "max_exclusive": "0.25.3"
+      },
+      "file": "PostProcessors/xd-cnc/1.0.0/XDCNC.jinja",
+      "sha256": "f98d43f8ab111bb5a719d0ca3712ec5b54ef82671898c56eb2d5a980c0816761",
+      "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    }
+  ]
+}
