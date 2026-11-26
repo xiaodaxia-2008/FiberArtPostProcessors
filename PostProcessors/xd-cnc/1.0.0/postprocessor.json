@@ -7,8 +7,7 @@
   },
   "version": "1.0.0",
   "fiberart": {
-    "min": "0.25.2",
-    "max_exclusive": "0.25.3"
+    "min": "0.25.2"
   },
   "file": "XDCNC.jinja",
   "sha256": "f98d43f8ab111bb5a719d0ca3712ec5b54ef82671898c56eb2d5a980c0816761"

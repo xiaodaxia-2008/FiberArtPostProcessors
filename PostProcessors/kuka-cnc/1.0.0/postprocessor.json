@@ -7,8 +7,7 @@
   },
   "version": "1.0.0",
   "fiberart": {
-    "min": "0.25.2",
-    "max_exclusive": "0.25.3"
+    "min": "0.25.2"
   },
   "file": "KukaCNC.jinja",
   "sha256": "8f1a366fad79b57f8107df93c644968ba51c279975fa357c6b006082c492ee07"

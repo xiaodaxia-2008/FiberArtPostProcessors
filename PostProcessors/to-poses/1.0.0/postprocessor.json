@@ -7,8 +7,7 @@
   },
   "version": "1.0.0",
   "fiberart": {
-    "min": "0.25.2",
-    "max_exclusive": "0.25.3"
+    "min": "0.25.2"
   },
   "file": "ToPoses.jinja",
   "sha256": "09a1a69f0efddf5e7049b0f31f95d0b9e469fb65d78431bce576dd654d84fc92"

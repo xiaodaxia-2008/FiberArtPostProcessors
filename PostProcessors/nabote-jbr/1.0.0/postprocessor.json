@@ -7,8 +7,7 @@
   },
   "version": "1.0.0",
   "fiberart": {
-    "min": "0.25.2",
-    "max_exclusive": "0.25.3"
+    "min": "0.25.2"
   },
   "file": "NaboteJBR.jinja",
   "sha256": "139651a48af94242066f3b90e20f6a51e75cd7ea1f6631fa5c280dce89e6a4de"

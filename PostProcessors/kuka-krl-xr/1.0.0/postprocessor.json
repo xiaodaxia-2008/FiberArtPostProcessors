@@ -7,8 +7,7 @@
   },
   "version": "1.0.0",
   "fiberart": {
-    "min": "0.25.2",
-    "max_exclusive": "0.25.3"
+    "min": "0.25.2"
   },
   "file": "KukaKRLXR.jinja",
   "sha256": "3fe570fee86e026a24d36218351dd97cc92b12382d7c6b458b0f6d86f509298d"

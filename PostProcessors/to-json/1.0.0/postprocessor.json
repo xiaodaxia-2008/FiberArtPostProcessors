@@ -7,8 +7,7 @@
   },
   "version": "1.0.0",
   "fiberart": {
-    "min": "0.25.2",
-    "max_exclusive": "0.25.3"
+    "min": "0.25.2"
   },
   "file": "ToJson.jinja",
   "sha256": "b8d83bbb813013d0c747e19fbd7848b3cbb960d88d7a64253a21080929eb9926"
