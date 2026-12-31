@@ -1,0 +1,14 @@
+{
+  "id": "siemens-840d-xout",
+  "name": "Siemens840D_XOut",
+  "description": {
+    "zh": "西门子 840D 的 XOUT 轨迹后处理程序 (.lua)。",
+    "en": "Siemens 840D XOUT trajectory post-processor (.lua)."
+  },
+  "version": "1.0.0",
+  "fiberart": {
+    "min": "0.26.0"
+  },
+  "file": "Siemens840D_XOut.lua",
+  "sha256": "91614265f3c46809b9f2842b89c85ac29abc643eaea7c36f2086ae1c6fc0aeaa"
+}
