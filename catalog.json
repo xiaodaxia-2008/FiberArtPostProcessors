@@ -180,6 +180,21 @@
       "file": "PostProcessors/xd-cnc/1.0.0/XDCNC.jinja",
       "sha256": "f98d43f8ab111bb5a719d0ca3712ec5b54ef82671898c56eb2d5a980c0816761",
       "commit": "df0b517f5b11f72b589f64ea0a8a35b17710648f"
+    },
+    {
+      "id": "siemens-840d-xout",
+      "name": "Siemens840D_XOut",
+      "description": {
+        "zh": "西门子 840D 的 XOUT 轨迹后处理程序 (.lua)。",
+        "en": "Siemens 840D XOUT trajectory post-processor (.lua)."
+      },
+      "version": "1.0.0",
+      "fiberart": {
+        "min": "0.26.0"
+      },
+      "file": "PostProcessors/siemens-840d-xout/1.0.0/Siemens840D_XOut.lua",
+      "sha256": "91614265f3c46809b9f2842b89c85ac29abc643eaea7c36f2086ae1c6fc0aeaa",
+      "commit": "dae4645bbb58ee7c7336552c17b674bbdc5a60f9"
     }
   ]
 }
